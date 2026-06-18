@@ -97,12 +97,35 @@ function describeRule(rule: PolicyRule): string {
 }
 
 function matchGlob(value: string, pattern: string): boolean {
-  if (pattern === value) return true;
-  if (pattern.endsWith("/**")) return value.startsWith(pattern.slice(0, -3));
-  if (pattern.startsWith("**/")) return value.endsWith(pattern.slice(3));
-  if (pattern.includes("**")) {
-    const [prefix, suffix] = pattern.split("**");
-    return value.startsWith(prefix) && value.endsWith(suffix);
+  return globToRegExp(pattern).test(value);
+}
+
+function globToRegExp(pattern: string): RegExp {
+  let source = "^";
+
+  for (let index = 0; index < pattern.length; index += 1) {
+    const char = pattern[index];
+    if (char === "*") {
+      if (pattern[index + 1] === "*") {
+        if (pattern[index + 2] === "/") {
+          source += "(?:.*/)?";
+          index += 2;
+        } else {
+          source += ".*";
+          index += 1;
+        }
+      } else {
+        source += "[^/]*";
+      }
+      continue;
+    }
+
+    source += escapeRegex(char);
   }
-  return false;
+
+  return new RegExp(`${source}$`);
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[|\\{}()[\]^$+?.]/g, "\\$&");
 }

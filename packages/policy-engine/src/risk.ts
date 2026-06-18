@@ -6,8 +6,10 @@ export interface RiskResult {
   decision: Decision;
 }
 
-const SECRET_PATTERN = /api_key|secret|token|password|private_key|AKIA|ghp_|sk-/i;
+const SECRET_PATTERN =
+  /\b(?:api[_-]?key|secret|token|password|private[_-]?key)\b|(?:ghp_[A-Z0-9_]+|sk[_-][A-Z0-9_-]+|AKIA[A-Z0-9]+|xoxb-[A-Z0-9-]+)/i;
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const DANGEROUS_FILE_PATTERN = /(?:^|\/)(?:\.env(?:$|[.-])|id_rsa$)|\.(?:pem|key)$/i;
 
 export function containsSecret(payload: unknown): boolean {
   return SECRET_PATTERN.test(JSON.stringify(payload ?? {}));
@@ -15,6 +17,10 @@ export function containsSecret(payload: unknown): boolean {
 
 export function containsCustomerData(payload: unknown): boolean {
   return EMAIL_PATTERN.test(JSON.stringify(payload ?? {}));
+}
+
+export function containsDangerousFile(files: string[] | undefined): boolean {
+  return (files ?? []).some((file) => DANGEROUS_FILE_PATTERN.test(file));
 }
 
 export function calculateRiskScore(input: Pick<ToolCallInput, "toolName" | "files" | "payload">): number {
@@ -26,11 +32,11 @@ export function calculateRiskScore(input: Pick<ToolCallInput, "toolName" | "file
     if (file.includes("auth")) score += 6;
     if (file.includes("payment")) score += 8;
     if (file.startsWith("terraform/")) score += 9;
-    if (file.includes(".env")) score += 10;
     if (file.includes(".github/workflows/deploy.yml")) score += 10;
     if (file.startsWith("k8s/production/")) score += 10;
   }
 
+  if (containsDangerousFile(input.files)) score += 10;
   if (input.toolName.includes("delete")) score += 10;
   if (input.toolName.includes("deploy")) score += 10;
   if (input.toolName.includes("slack.send_message")) score += 2;
@@ -57,7 +63,7 @@ export function explainRisk(input: ToolCallInput): RiskResult {
     if (file.includes("auth")) factors.push("auth code change");
     if (file.includes("payment")) factors.push("payment code change");
     if (file.startsWith("terraform/")) factors.push("terraform change");
-    if (file.includes(".env")) factors.push("environment file change");
+    if (containsDangerousFile([file])) factors.push("dangerous credential file change");
     if (file.includes(".github/workflows/deploy.yml")) factors.push("production deployment workflow");
     if (file.startsWith("k8s/production/")) factors.push("production infrastructure change");
   }
