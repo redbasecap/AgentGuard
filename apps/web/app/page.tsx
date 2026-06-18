@@ -13,7 +13,12 @@ import {
   ShieldCheck,
   TerminalSquare
 } from "lucide-react";
+import config from "../config";
 import { ArchitectureFlow } from "../components/architecture-flow";
+import { ButtonCheckout } from "../components/ButtonCheckout";
+import { CTASection } from "../components/cta-section";
+import { FAQSection } from "../components/faq-section";
+import { TestimonialsSection } from "../components/testimonials-section";
 
 const risks = [
   "AI agents hold direct API tokens",
@@ -45,14 +50,6 @@ const useCases = [
   ["Local System Access", "Internal systems connect through an outbound runner."]
 ];
 
-const pricing = [
-  ["Dev", "CHF 299 / month", "Small software teams"],
-  ["Team", "CHF 1'490 / month", "SMBs and product teams"],
-  ["Business", "CHF 4'900 / month", "Larger companies"],
-  ["Enterprise", "from CHF 48'000 / year", "Regulated enterprises"],
-  ["On-Prem", "from CHF 120'000 / year", "Government, banks, hospitals"]
-];
-
 export default function LandingPage() {
   return (
     <main className="bg-ink text-white">
@@ -77,6 +74,7 @@ export default function LandingPage() {
             <div className="hidden items-center gap-6 text-sm text-slate-300 md:flex">
               <a href="#architecture">Architecture</a>
               <a href="#pricing">Pricing</a>
+              <a href="#faq">FAQ</a>
               <Link href="/dashboard">Dashboard</Link>
             </div>
           </nav>
@@ -187,19 +185,20 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <TestimonialsSection />
+
       <section id="pricing" className="border-b border-line px-5 py-20">
         <div className="mx-auto max-w-7xl">
           <p className="text-sm uppercase text-warn">Pricing</p>
           <h2 className="mt-3 text-3xl font-semibold">Start with engineering control, scale to regulated operations.</h2>
           <div className="mt-10 grid gap-4 lg:grid-cols-5">
-            {pricing.map(([plan, price, audience]) => (
-              <article key={plan} className="rounded-lg border border-line bg-panel/80 p-5">
-                <h3 className="font-semibold">{plan}</h3>
-                <p className="mt-4 text-2xl font-semibold text-white">{price}</p>
-                <p className="mt-4 text-sm text-slate-400">{audience}</p>
-              </article>
+            {config.stripe.plans.map((plan) => (
+              <ButtonCheckout key={plan.id} plan={plan} />
             ))}
           </div>
+          <p className="mt-5 text-sm text-slate-400">
+            Stripe checkout opens with the selected plan. Enterprise and On-Prem prices are annual starting points.
+          </p>
         </div>
       </section>
 
@@ -231,22 +230,9 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="px-5 py-20">
-        <div className="mx-auto max-w-7xl rounded-lg border border-signal/30 bg-signal/10 p-8 md:p-12">
-          <div className="max-w-3xl">
-            <p className="text-sm uppercase text-signal">Connector-ready</p>
-            <h2 className="mt-3 text-3xl font-semibold">Bring GitHub, Slack, Jira and local CRM actions under one approval trail.</h2>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-lg bg-signal px-5 py-3 font-semibold text-ink transition hover:bg-cyan-300">
-                Open AgentGuard <ArrowRight size={18} />
-              </Link>
-              <Link href="/policies" className="inline-flex items-center gap-2 rounded-lg border border-signal/40 px-5 py-3 font-semibold text-signal">
-                Review policies
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <FAQSection />
+
+      <CTASection />
     </main>
   );
 }
