@@ -6,6 +6,8 @@
   color-scheme: dark;
   --background: #05080c;
   --foreground: #e9f4f7;
+  --font-body: "Aptos", "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", "IBM Plex Mono", monospace;
 }
 
 * {
