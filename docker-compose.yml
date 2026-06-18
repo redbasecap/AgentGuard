@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: agentguard-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agentguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - agentguard_pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: agentguard-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  agentguard_pg:

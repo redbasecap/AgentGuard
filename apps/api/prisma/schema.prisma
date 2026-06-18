@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id                   String      @id @default(cuid())
+  name                 String
+  slug                 String      @unique
+  githubInstallationId String?
+  slackTeamId          String?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  agents     Agent[]
+  toolCalls  ToolCall[]
+  policies   Policy[]
+  approvals  Approval[]
+  auditLogs  AuditLog[]
+  connectors Connector[]
+}
+
+model Agent {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  provider       String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  toolCalls    ToolCall[]
+}
+
+model ToolCall {
+  id             String         @id @default(cuid())
+  organizationId String
+  agentId        String?
+  toolName       String
+  targetSystem   String
+  inputJson      Json
+  outputJson     Json?
+  riskScore      Int
+  status         ToolCallStatus
+  decision       Decision
+  policyMatches  Json?
+  createdAt      DateTime       @default(now())
+  executedAt     DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  agent        Agent?       @relation(fields: [agentId], references: [id])
+  approval     Approval?
+  auditLogs    AuditLog[]
+}
+
+model Policy {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  yaml           String
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+}
+
+model Approval {
+  id             String         @id @default(cuid())
+  organizationId String
+  toolCallId     String         @unique
+  status         ApprovalStatus
+  requestedBy    String?
+  approvedBy     String?
+  rejectedReason String?
+  createdAt      DateTime       @default(now())
+  decidedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  toolCall     ToolCall     @relation(fields: [toolCallId], references: [id])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  toolCallId     String?
+  action         String
+  beforeJson     Json?
+  afterJson      Json?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  toolCall     ToolCall?    @relation(fields: [toolCallId], references: [id])
+}
+
+model Connector {
+  id             String          @id @default(cuid())
+  organizationId String
+  name           String
+  type           ConnectorType
+  status         ConnectorStatus
+  configJson     Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+}
+
+enum ToolCallStatus {
+  received
+  allowed
+  approval_required
+  approved
+  rejected
+  blocked
+  executed
+  failed
+}
+
+enum Decision {
+  allow
+  approval_required
+  block
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+  expired
+}
+
+enum ConnectorType {
+  github
+  slack
+  jira
+  local_crm
+  database
+  custom
+}
+
+enum ConnectorStatus {
+  connected
+  disconnected
+  error
+  pending
+}
